@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -23,6 +23,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { extractEdgeError, isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { DEFAULT_BATCHES, DEFAULT_PLANS } from "@/lib/defaultData";
+import { gsap, gsapReveal, shouldRunGsapAnimations, useGSAP, useSmoothScroll } from "@/lib/gsapAnimations";
 import { loadRazorpayScript } from "@/lib/razorpay";
 import {
   getClassGroupForStudent,
@@ -34,9 +35,57 @@ import {
 } from "@/types/academy";
 
 const EnrollPage: React.FC = () => {
+  const pageRef = useRef<HTMLDivElement>(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, profile, signUp, signIn, refreshProfile } = useAuth();
+
+  useSmoothScroll();
+
+  useGSAP(
+    () => {
+      if (!shouldRunGsapAnimations()) return;
+      gsap.to("[data-gsap-progress]", {
+        scaleX: 1,
+        ease: "none",
+        force3D: true,
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+        },
+      });
+      gsapReveal("[data-gsap-checkout-top]", {
+        y: 22,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.09,
+        ease: "power3.out",
+      });
+      gsap.utils.toArray<HTMLElement>("[data-gsap-checkout-scroll]").forEach((section) => {
+        gsapReveal(section, {
+          y: 28,
+          opacity: 0,
+          duration: 0.55,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: section,
+            start: "top 90%",
+            toggleActions: "play none none reverse",
+          },
+        });
+      });
+      gsapReveal("[data-gsap-summary]", {
+        y: 24,
+        opacity: 0,
+        duration: 0.55,
+        delay: 0.12,
+        ease: "power3.out",
+      });
+    },
+    { scope: pageRef },
+  );
 
   const initialPlan: PlanSlug = searchParams.get("plan") === "demo" ? "weekend-demo" : "summer-bundle";
   const initialRef = (searchParams.get("ref") || "").trim().toUpperCase();
@@ -221,8 +270,13 @@ const EnrollPage: React.FC = () => {
   };
 
   return (
-    <div className="checkout-backdrop min-h-screen flex flex-col">
+    <div ref={pageRef} className="checkout-backdrop min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 glass-nav">
+        <div
+          data-gsap-progress
+          aria-hidden="true"
+          className="scroll-progress-bar h-[3px] w-full bg-gradient-to-r from-royal-blue via-indigo-brand to-warm-amber"
+        />
         <div className="max-w-7xl mx-auto px-md lg:px-xl h-20 flex items-center justify-between gap-md">
           <div className="flex items-center gap-md">
             <Link
@@ -262,7 +316,7 @@ const EnrollPage: React.FC = () => {
           <form onSubmit={handleCheckoutSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
             <div className="lg:col-span-7 flex flex-col gap-lg">
               {/* 1. Program Switcher */}
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
+              <section data-gsap-checkout-top className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
                 <div className="flex items-center justify-between gap-sm">
                   <h2 className="font-title text-title-lg text-midnight-navy">1. Choose Program</h2>
                   <span className="font-label text-label-sm text-on-surface-variant">Switch anytime</span>
@@ -320,7 +374,7 @@ const EnrollPage: React.FC = () => {
               </section>
 
               {/* 2. Student & Parent Details */}
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
+              <section data-gsap-checkout-top className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
                 <h2 className="font-title text-title-lg text-midnight-navy">2. Student &amp; Parent Details</h2>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-md">
@@ -431,7 +485,7 @@ const EnrollPage: React.FC = () => {
               </section>
 
               {/* 3. Class Selector */}
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
+              <section data-gsap-checkout-scroll className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
                 <div className="flex flex-wrap items-center justify-between gap-sm">
                   <h2 className="font-title text-title-lg text-midnight-navy">3. Select Student Class</h2>
                   <span className="font-label text-label-sm px-sm py-xs rounded-full bg-primary-container text-on-primary-container">
@@ -468,7 +522,7 @@ const EnrollPage: React.FC = () => {
               </section>
 
               {/* 4. Live Batch Timing */}
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
+              <section data-gsap-checkout-scroll className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
                 <div className="flex flex-wrap items-center justify-between gap-sm">
                   <h2 className="font-title text-title-lg text-midnight-navy">4. Pick Live Batch Timing</h2>
                   <span className="font-label text-label-sm px-md py-xs rounded-full bg-primary-container text-on-primary-container">
@@ -476,7 +530,7 @@ const EnrollPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-md" role="radiogroup" aria-label="Batch Timing">
+                <div key={targetClassGroup} className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200 grid grid-cols-1 sm:grid-cols-2 gap-md" role="radiogroup" aria-label="Batch Timing">
                   {visibleBatches.map((b) => {
                     const seatsLeft = Math.max(0, b.max_seats - b.enrolled_count);
                     const full = seatsLeft === 0;
@@ -509,7 +563,7 @@ const EnrollPage: React.FC = () => {
               </section>
 
               {/* 5. Referral Code */}
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-sm">
+              <section data-gsap-checkout-scroll className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-sm">
                 <div className="flex items-center gap-sm">
                   <Star className="w-5 h-5 text-warm-amber fill-warm-amber" aria-hidden="true" />
                   <h2 className="font-title text-title-md text-midnight-navy">Have a Friend&apos;s Referral Code? (Optional)</h2>
@@ -544,9 +598,9 @@ const EnrollPage: React.FC = () => {
             </div>
 
             {/* RIGHT COLUMN: Sticky Summary */}
-            <aside className="lg:col-span-5 lg:sticky lg:top-28">
+            <aside data-gsap-summary className="lg:col-span-5 lg:sticky lg:top-28">
               <div className="glass-summary-3d rounded-xl p-lg lg:p-xl flex flex-col gap-lg">
-                <div className="flex flex-col gap-xs pb-md border-b border-outline-variant">
+                <div key={activePlan.slug} className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200 flex flex-col gap-xs pb-md border-b border-outline-variant">
                   <div className="flex items-center justify-between gap-sm">
                     <span className="font-label text-label-sm px-sm py-xs rounded-full bg-primary-container text-on-primary-container">
                       Order Summary
@@ -605,7 +659,7 @@ const EnrollPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="cta-amber-3d w-full inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-md disabled:opacity-60"
+                  className="cta-amber-3d cta-shimmer w-full inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-md disabled:opacity-60"
                 >
                   {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock className="w-4 h-4" aria-hidden="true" />}
                   <span className="tabular-nums">Pay ₹{activePlan.price_inr.toLocaleString("en-IN")} Securely via Razorpay</span>

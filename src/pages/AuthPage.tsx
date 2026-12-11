@@ -1,15 +1,38 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Calendar, CheckCircle2, Eye, EyeOff, Lock, Mail, MessageCircle, School, Star, UserPlus, Video } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { gsapReveal, shouldRunGsapAnimations, useGSAP } from "@/lib/gsapAnimations";
 import { buildWhatsAppUrl } from "@/lib/razorpay";
 import type { StudentClass } from "@/types/academy";
 
 const AuthPage: React.FC<{ defaultMode?: "signin" | "signup" }> = ({ defaultMode = "signin" }) => {
+  const pageRef = useRef<HTMLDivElement>(null);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user, primaryRole, signIn, signUp } = useAuth();
+
+  useGSAP(
+    () => {
+      if (!shouldRunGsapAnimations()) return;
+      gsapReveal("[data-gsap-auth-chip]", {
+        x: -18,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.09,
+        ease: "power3.out",
+      });
+      gsapReveal("[data-gsap-auth-card]", {
+        y: 20,
+        opacity: 0,
+        duration: 0.55,
+        delay: 0.08,
+        ease: "power3.out",
+      });
+    },
+    { scope: pageRef },
+  );
 
   const initialMode = searchParams.get("mode") === "signup" ? "signup" : defaultMode;
   const [mode, setMode] = useState<"signin" | "signup">(initialMode);
@@ -86,7 +109,7 @@ const AuthPage: React.FC<{ defaultMode?: "signin" | "signup" }> = ({ defaultMode
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12">
+    <div ref={pageRef} className="min-h-screen grid grid-cols-1 lg:grid-cols-12">
       {/* LEFT PANEL */}
       <aside className="lg:col-span-5 navy-showcase-bg text-on-midnight-navy p-lg sm:p-xl lg:p-2xl flex flex-col justify-between gap-2xl">
         <div className="flex items-center justify-between gap-md">
@@ -118,7 +141,7 @@ const AuthPage: React.FC<{ defaultMode?: "signin" | "signup" }> = ({ defaultMode
           </div>
 
           <div className="flex flex-col gap-md">
-            <div className="dark-glass-chip rounded-lg p-md flex items-center justify-between gap-md float-slow">
+            <div data-gsap-auth-chip className="dark-glass-chip rounded-lg p-md flex items-center justify-between gap-md float-slow">
               <div className="flex items-center gap-md">
                 <div className="w-10 h-10 rounded-md bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
                   <Video className="w-5 h-5" aria-hidden="true" />
@@ -128,10 +151,10 @@ const AuthPage: React.FC<{ defaultMode?: "signin" | "signup" }> = ({ defaultMode
                   <p className="font-body text-body-sm text-surface-container">Zoom Link Ready</p>
                 </div>
               </div>
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-trust shrink-0" aria-hidden="true" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-trust live-dot-pulse shrink-0" aria-hidden="true" />
             </div>
 
-            <div className="dark-glass-chip rounded-lg p-md flex items-center justify-between gap-md float-delayed">
+            <div data-gsap-auth-chip className="dark-glass-chip rounded-lg p-md flex items-center justify-between gap-md float-delayed">
               <div className="flex items-center gap-md">
                 <div className="w-10 h-10 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
                   <Calendar className="w-5 h-5" aria-hidden="true" />
@@ -144,7 +167,7 @@ const AuthPage: React.FC<{ defaultMode?: "signin" | "signup" }> = ({ defaultMode
               <span className="font-label text-label-sm px-sm py-xs rounded-full bg-primary-container text-on-primary-container tabular-nums">40%</span>
             </div>
 
-            <div className="dark-glass-chip rounded-lg p-md flex items-center gap-md float-slow">
+            <div data-gsap-auth-chip className="dark-glass-chip rounded-lg p-md flex items-center gap-md float-slow">
               <div className="w-10 h-10 rounded-md star-emblem-3d flex items-center justify-center shrink-0">
                 <Star className="w-5 h-5 text-midnight-navy fill-midnight-navy" aria-hidden="true" />
               </div>
@@ -164,7 +187,7 @@ const AuthPage: React.FC<{ defaultMode?: "signin" | "signup" }> = ({ defaultMode
       {/* RIGHT PANEL */}
       <main className="lg:col-span-7 flex items-center justify-center p-md sm:p-xl lg:p-2xl bg-surface">
         <div className="w-full max-w-md flex flex-col gap-lg">
-          <div className="bg-surface-container-lowest rounded-xl p-lg sm:p-xl border border-outline-variant shadow-xl flex flex-col gap-lg">
+          <div data-gsap-auth-card className="bg-surface-container-lowest rounded-xl p-lg sm:p-xl border border-outline-variant shadow-xl flex flex-col gap-lg">
             <div className="grid grid-cols-2 gap-xs p-xs rounded-lg bg-surface-container-low border border-outline-variant" role="tablist">
               <button
                 type="button"
@@ -255,7 +278,7 @@ const AuthPage: React.FC<{ defaultMode?: "signin" | "signup" }> = ({ defaultMode
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="cta-amber-3d w-full mt-xs inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg disabled:opacity-60"
+                  className="cta-amber-3d cta-shimmer w-full mt-xs inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg disabled:opacity-60"
                 >
                   <span>{submitting ? "Signing In..." : "Sign In to My Classes"}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -375,7 +398,7 @@ const AuthPage: React.FC<{ defaultMode?: "signin" | "signup" }> = ({ defaultMode
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="cta-amber-3d w-full mt-xs inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg disabled:opacity-60"
+                  className="cta-amber-3d cta-shimmer w-full mt-xs inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg disabled:opacity-60"
                 >
                   <span>{submitting ? "Creating Account..." : "Create Student Account"}</span>
                   <UserPlus className="w-4 h-4" aria-hidden="true" />

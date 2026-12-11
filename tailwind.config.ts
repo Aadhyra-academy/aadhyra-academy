@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
   darkMode: "class",
@@ -80,6 +81,30 @@ export default {
         "label-md": ["13px", { lineHeight: "18px", letterSpacing: "0.2px", fontWeight: "600" }],
         "label-sm": ["11px", { lineHeight: "16px", letterSpacing: "0.4px", fontWeight: "600" }],
       },
+      keyframes: {
+        "accordion-down": {
+          from: { height: "0", opacity: "0" },
+          to: { height: "var(--radix-accordion-content-height)", opacity: "1" },
+        },
+        "accordion-up": {
+          from: { height: "var(--radix-accordion-content-height)", opacity: "1" },
+          to: { height: "0", opacity: "0" },
+        },
+        "shimmer-sweep": {
+          "0%": { transform: "translateX(-120%) skewX(-18deg)" },
+          "100%": { transform: "translateX(220%) skewX(-18deg)" },
+        },
+        "border-glow": {
+          "0%, 100%": { opacity: "0.45" },
+          "50%": { opacity: "1" },
+        },
+      },
+      animation: {
+        "accordion-down": "accordion-down 240ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "accordion-up": "accordion-up 200ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "shimmer-sweep": "shimmer-sweep 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite",
+        "border-glow": "border-glow 3.2s ease-in-out infinite",
+      },
       transitionDuration: {
         "hover-lift": "300ms",
         "card-tilt": "300ms",
@@ -92,5 +117,5 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [tailwindcssAnimate],
 } satisfies Config;

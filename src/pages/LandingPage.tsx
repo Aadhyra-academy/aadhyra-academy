@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -6,7 +6,6 @@ import {
   Bot,
   CalendarCheck,
   CheckCircle2,
-  ChevronDown,
   Compass,
   Lock,
   Menu,
@@ -21,8 +20,11 @@ import {
   Video,
   X,
 } from "lucide-react";
+import { AcademyAccordion } from "@/components/ui/AcademyAccordion";
+import { AcademyDialog } from "@/components/ui/AcademyDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { gsap, gsapReveal, shouldRunGsapAnimations, useGSAP, useSmoothScroll } from "@/lib/gsapAnimations";
 import { buildWhatsAppUrl } from "@/lib/razorpay";
 import { handleTiltLeave, handleTiltMove } from "@/lib/tilt3d";
 
@@ -103,6 +105,7 @@ const FAQS = [
 ];
 
 const LandingPage: React.FC = () => {
+  const pageRef = useRef<HTMLDivElement>(null);
   const { user, primaryRole } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedPhaseIdx, setSelectedPhaseIdx] = useState(0);
@@ -114,6 +117,220 @@ const LandingPage: React.FC = () => {
 
   const activePhase = PHASES[selectedPhaseIdx];
   const dashboardRoute = primaryRole === "admin" || primaryRole === "trainer" ? "/admin" : "/dashboard";
+
+  useSmoothScroll();
+
+  useGSAP(
+    () => {
+      if (!shouldRunGsapAnimations()) return;
+
+      // Top page scroll progress bar (direct scrub with Lenis smoothing)
+      gsap.to("[data-gsap-progress]", {
+        scaleX: 1,
+        ease: "none",
+        force3D: true,
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+        },
+      });
+
+      // Above-the-fold hero stagger
+      const heroTl = gsap.timeline({ defaults: { ease: "power3.out", duration: 0.55, force3D: true } });
+      heroTl
+        .from("[data-gsap-hero]", {
+          y: 18,
+          opacity: 0,
+          stagger: 0.08,
+          clearProps: "transform,opacity",
+        })
+        .from(
+          "[data-gsap-hero-card]",
+          {
+            y: 22,
+            scale: 0.97,
+            opacity: 0,
+            duration: 0.65,
+            clearProps: "transform,opacity",
+          },
+          "-=0.38",
+        );
+
+      // Gentle GPU parallax drift on the floating hero showcase while scrolling
+      gsap.to("[data-gsap-parallax]", {
+        y: -14,
+        ease: "none",
+        force3D: true,
+        scrollTrigger: {
+          trigger: "[data-gsap-hero-section]",
+          start: "top top",
+          end: "bottom top",
+          scrub: true,
+        },
+      });
+
+      // 4-Skill heading + cards wave reveal
+      gsapReveal("[data-gsap-skills-head]", {
+        y: 28,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-skills-head]",
+          start: "top 90%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      gsapReveal("[data-gsap-skill-card]", {
+        y: 48,
+        opacity: 0,
+        scale: 0.94,
+        duration: 0.7,
+        stagger: 0.12,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-skills-grid]",
+          start: "top 86%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      // 45-Day roadmap heading, phase buttons & active phase panel
+      gsapReveal("[data-gsap-plan-head]", {
+        y: 30,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-plan-head]",
+          start: "top 90%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      gsapReveal("[data-gsap-phase-btn]", {
+        y: 42,
+        opacity: 0,
+        scale: 0.92,
+        duration: 0.65,
+        stagger: 0.09,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-phases-grid]",
+          start: "top 88%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      gsapReveal("[data-gsap-phase-detail-wrap]", {
+        y: 28,
+        opacity: 0,
+        duration: 0.55,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-phase-detail-wrap]",
+          start: "top 92%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      // Batch comparison cards reveal
+      gsapReveal("[data-gsap-batch-card]", {
+        y: 44,
+        opacity: 0,
+        scale: 0.95,
+        duration: 0.7,
+        stagger: 0.14,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-batches]",
+          start: "top 86%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      // Demo & Star Certificate opposing slide reveal
+      gsapReveal("[data-gsap-demo-left]", {
+        x: -44,
+        y: 20,
+        opacity: 0,
+        duration: 0.75,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-demo-grid]",
+          start: "top 84%",
+          toggleActions: "play none none reverse",
+        },
+      });
+      gsapReveal("[data-gsap-demo-right]", {
+        x: 44,
+        y: 20,
+        opacity: 0,
+        duration: 0.75,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-demo-grid]",
+          start: "top 84%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      // FAQ heading, accordion items, WhatsApp banner & footer
+      gsapReveal("[data-gsap-faq-head]", {
+        y: 28,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-faq-head]",
+          start: "top 90%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      gsapReveal("[data-gsap-faq]", {
+        y: 28,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.08,
+        ease: "power2.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-faq-list]",
+          start: "top 88%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      gsapReveal("[data-gsap-wa-banner]", {
+        y: 30,
+        scale: 0.97,
+        opacity: 0,
+        duration: 0.6,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-wa-banner]",
+          start: "top 92%",
+          toggleActions: "play none none reverse",
+        },
+      });
+
+      gsapReveal("[data-gsap-footer]", {
+        y: 20,
+        opacity: 0,
+        duration: 0.55,
+        ease: "power2.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-footer]",
+          start: "top 96%",
+          toggleActions: "play none none reverse",
+        },
+      });
+    },
+    { scope: pageRef },
+  );
 
   const handleLeadSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,9 +355,14 @@ const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div ref={pageRef} className="min-h-screen flex flex-col">
       {/* 1. Sticky Glassmorphic Navbar */}
       <header className="sticky top-0 z-50 glass-nav">
+        <div
+          data-gsap-progress
+          aria-hidden="true"
+          className="scroll-progress-bar h-[3px] w-full bg-gradient-to-r from-royal-blue via-indigo-brand to-warm-amber"
+        />
         <div className="max-w-6xl mx-auto px-md lg:px-xl h-20 flex items-center justify-between gap-md">
           <Link
             to="/"
@@ -180,7 +402,7 @@ const LandingPage: React.FC = () => {
 
             <Link
               to="/enroll?plan=bundle"
-              className="cta-amber-3d inline-flex items-center justify-center px-md sm:px-lg py-sm rounded-md text-on-warm-amber font-label text-label-md"
+              className="cta-amber-3d cta-shimmer inline-flex items-center justify-center px-md sm:px-lg py-sm rounded-md text-on-warm-amber font-label text-label-md"
             >
               Enroll Now
             </Link>
@@ -225,31 +447,32 @@ const LandingPage: React.FC = () => {
 
       <main className="flex-1">
         {/* 2. Hero Section */}
-        <section className="hero-backdrop pt-xl pb-2xl lg:pt-2xl lg:pb-3xl overflow-hidden">
+        <section data-gsap-hero-section className="hero-backdrop pt-xl pb-2xl lg:pt-2xl lg:pb-3xl overflow-hidden">
           <div className="max-w-6xl mx-auto px-md lg:px-xl grid grid-cols-1 lg:grid-cols-12 gap-xl lg:gap-2xl items-center">
             <div className="lg:col-span-7 flex flex-col items-start gap-lg">
               <div
+                data-gsap-hero
                 role="status"
                 className="inline-flex items-center gap-sm px-md py-xs rounded-full bg-surface-container-lowest border border-outline-variant shadow-sm"
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-trust shrink-0" aria-hidden="true" />
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-trust live-dot-pulse shrink-0" aria-hidden="true" />
                 <span className="font-label text-label-md text-midnight-navy">
                   Live Trainer-Led • Separate Batches for Class 10th &amp; 11th–12th
                 </span>
               </div>
 
-              <h1 className="font-display text-display-lg-mobile lg:text-display-lg text-midnight-navy text-balance">
+              <h1 data-gsap-hero className="font-display text-display-lg-mobile lg:text-display-lg text-midnight-navy text-balance">
                 Prepare Your Teen for the Future in 45 Days This Summer.
               </h1>
 
-              <p className="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose">
+              <p data-gsap-hero className="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose">
                 One structured live summer bundle combining Soft Skills, Communication, Practical AI Training, and Career Guidance — taught live by expert trainers.
               </p>
 
-              <div className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-md pt-xs">
+              <div data-gsap-hero className="w-full sm:w-auto flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-md pt-xs">
                 <Link
                   to="/enroll?plan=demo"
-                  className="cta-amber-3d inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg"
+                  className="cta-amber-3d cta-shimmer inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg"
                 >
                   <PlayCircle className="w-5 h-5" aria-hidden="true" />
                   <span className="tabular-nums">Book ₹49 Weekend Live Demo</span>
@@ -263,7 +486,7 @@ const LandingPage: React.FC = () => {
                 </Link>
               </div>
 
-              <div className="w-full pt-md border-t border-outline-variant grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-lg gap-y-sm">
+              <div data-gsap-hero className="w-full pt-md border-t border-outline-variant grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-x-lg gap-y-sm">
                 <div className="flex items-center gap-xs">
                   <CheckCircle2 className="w-4 h-4 text-emerald-trust shrink-0" aria-hidden="true" />
                   <span className="font-label text-label-md text-midnight-navy">45 Days Live</span>
@@ -284,8 +507,8 @@ const LandingPage: React.FC = () => {
             </div>
 
             {/* Right Column: 3D-Layered Floating Glass Showcase */}
-            <div className="lg:col-span-5 relative pt-md lg:pt-0">
-              <div className="glass-showcase rounded-xl p-lg sm:p-xl relative z-10">
+            <div data-gsap-hero-card data-gsap-parallax className="lg:col-span-5 relative pt-md lg:pt-0">
+              <div className="glass-showcase spotlight-card rounded-xl p-lg sm:p-xl relative z-10">
                 <div className="flex items-center justify-between gap-sm mb-lg pb-md border-b border-outline-variant">
                   <div className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-tertiary-container text-on-tertiary-container">
                     <span className="w-2 h-2 rounded-full bg-emerald-trust live-dot-pulse" aria-hidden="true" />
@@ -372,7 +595,7 @@ const LandingPage: React.FC = () => {
         {/* 3. 4-Skill Bundle Grid */}
         <section id="skills" className="py-2xl lg:py-section-y bg-surface-container-low">
           <div className="max-w-6xl mx-auto px-md lg:px-xl">
-            <div className="max-w-2xl mx-auto text-center mb-2xl flex flex-col gap-sm">
+            <div data-gsap-skills-head className="max-w-2xl mx-auto text-center mb-2xl flex flex-col gap-sm">
               <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-midnight-navy text-balance">
                 1 Bundle • 4 Future-Ready Skills — No Choosing Needed
               </h2>
@@ -381,7 +604,7 @@ const LandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg items-stretch">
+            <div data-gsap-skills-grid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-lg items-stretch">
               {[
                 {
                   title: "Communication",
@@ -436,9 +659,10 @@ const LandingPage: React.FC = () => {
                 return (
                   <article
                     key={skill.title}
+                    data-gsap-skill-card
                     onMouseMove={handleTiltMove}
                     onMouseLeave={handleTiltLeave}
-                    className="card-3d-tilt bg-surface-container-lowest rounded-lg p-lg border border-outline-variant flex flex-col gap-md h-full"
+                    className="card-3d-tilt spotlight-card bg-surface-container-lowest rounded-lg p-lg border border-outline-variant flex flex-col gap-md h-full"
                   >
                     <header className="flex flex-col items-start gap-sm">
                       <div className={`w-12 h-12 rounded-md bg-gradient-to-br ${skill.bg} flex items-center justify-center shrink-0 icon-badge-3d`}>
@@ -467,7 +691,7 @@ const LandingPage: React.FC = () => {
         {/* 4. 45-Day Roadmap + Batch Clarity */}
         <section id="plan" className="py-2xl lg:py-section-y bg-surface">
           <div className="max-w-6xl mx-auto px-md lg:px-xl flex flex-col gap-2xl">
-            <div className="max-w-2xl mx-auto text-center flex flex-col gap-sm">
+            <div data-gsap-plan-head className="max-w-2xl mx-auto text-center flex flex-col gap-sm">
               <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-midnight-navy text-balance">
                 Your 45-Day Structured Summer Roadmap
               </h2>
@@ -476,17 +700,18 @@ const LandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md items-stretch">
+            <div data-gsap-phases-grid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-md items-stretch">
               {PHASES.map((phase, idx) => {
                 const Icon = phase.icon;
                 const active = idx === selectedPhaseIdx;
                 return (
                   <button
                     key={phase.pill}
+                    data-gsap-phase-btn
                     type="button"
                     onClick={() => setSelectedPhaseIdx(idx)}
-                    className={`text-left bg-surface-container-lowest rounded-lg p-md flex flex-col justify-between gap-sm transition-transform duration-card-tilt ease-card-tilt hover:-translate-y-1 ${
-                      active ? "border-2 border-primary shadow-md" : "border border-outline-variant shadow-sm hover:border-primary"
+                    className={`text-left bg-surface-container-lowest rounded-lg p-md flex flex-col justify-between gap-sm transition-[border-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-1 ${
+                      active ? "border-2 border-primary shadow-md ring-2 ring-primary/15" : "border border-outline-variant shadow-sm hover:border-primary"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-xs">
@@ -504,20 +729,26 @@ const LandingPage: React.FC = () => {
               })}
             </div>
 
-            <div className="bg-surface-container-low rounded-lg p-lg border border-outline-variant flex flex-col sm:flex-row items-start sm:items-center justify-between gap-md">
-              <div className="flex flex-col gap-xs">
-                <span className="font-label text-label-md text-primary tabular-nums">{activePhase.tag}</span>
-                <h3 className="font-title text-title-lg text-midnight-navy">{activePhase.title}</h3>
-                <p className="font-body text-body-md text-on-surface-variant">{activePhase.desc}</p>
+            <div data-gsap-phase-detail-wrap>
+              <div
+                key={activePhase.pill}
+                className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300 bg-surface-container-low rounded-lg p-lg border border-outline-variant flex flex-col sm:flex-row items-start sm:items-center justify-between gap-md"
+              >
+                <div className="flex flex-col gap-xs">
+                  <span className="font-label text-label-md text-primary tabular-nums">{activePhase.tag}</span>
+                  <h3 className="font-title text-title-lg text-midnight-navy">{activePhase.title}</h3>
+                  <p className="font-body text-body-md text-on-surface-variant">{activePhase.desc}</p>
+                </div>
+                <CalendarCheck className="w-8 h-8 text-primary shrink-0" aria-hidden="true" />
               </div>
-              <CalendarCheck className="w-8 h-8 text-primary shrink-0" aria-hidden="true" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
+            <div data-gsap-batches className="grid grid-cols-1 md:grid-cols-2 gap-lg items-stretch">
               <article
+                data-gsap-batch-card
                 onMouseMove={handleTiltMove}
                 onMouseLeave={handleTiltLeave}
-                className="card-3d-tilt bg-surface-container-lowest rounded-xl p-xl border border-outline-variant flex flex-col justify-between gap-lg h-full"
+                className="card-3d-tilt spotlight-card bg-surface-container-lowest rounded-xl p-xl border border-outline-variant flex flex-col justify-between gap-lg h-full"
               >
                 <div className="flex flex-col gap-md">
                   <div className="flex items-center justify-between gap-sm">
@@ -548,9 +779,10 @@ const LandingPage: React.FC = () => {
               </article>
 
               <article
+                data-gsap-batch-card
                 onMouseMove={handleTiltMove}
                 onMouseLeave={handleTiltLeave}
-                className="card-3d-tilt glow-border-card bg-surface-container-lowest rounded-xl p-xl flex flex-col justify-between gap-lg h-full"
+                className="card-3d-tilt spotlight-card glow-border-card bg-surface-container-lowest rounded-xl p-xl flex flex-col justify-between gap-lg h-full"
               >
                 <div className="flex flex-col gap-md">
                   <div className="flex items-center justify-between gap-sm">
@@ -584,9 +816,9 @@ const LandingPage: React.FC = () => {
         </section>
 
         {/* 5. ₹49 Demo + Star Certificate Spotlight */}
-        <section id="demo" className="py-2xl lg:py-section-y bg-surface-container-low">
-          <div className="max-w-6xl mx-auto px-md lg:px-xl grid grid-cols-1 lg:grid-cols-2 gap-xl items-stretch">
-            <article className="glass-showcase glow-border-card rounded-xl p-xl lg:p-2xl flex flex-col justify-between gap-xl h-full">
+        <section id="demo" className="py-2xl lg:py-section-y bg-surface-container-low overflow-hidden">
+          <div data-gsap-demo-grid className="max-w-6xl mx-auto px-md lg:px-xl grid grid-cols-1 lg:grid-cols-2 gap-xl items-stretch">
+            <article data-gsap-demo-left className="glass-showcase spotlight-card glow-border-card rounded-xl p-xl lg:p-2xl flex flex-col justify-between gap-xl h-full">
               <div className="flex flex-col gap-md">
                 <div className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-container text-on-secondary-container self-start">
                   <PlayCircle className="w-4 h-4" aria-hidden="true" />
@@ -605,7 +837,7 @@ const LandingPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center gap-md">
                 <Link
                   to="/enroll?plan=demo"
-                  className="cta-amber-3d inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg"
+                  className="cta-amber-3d cta-shimmer inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg"
                 >
                   <span className="tabular-nums">Book ₹49 Weekend Live Demo</span>
                   <ArrowRight className="w-5 h-5" aria-hidden="true" />
@@ -614,7 +846,7 @@ const LandingPage: React.FC = () => {
               </div>
             </article>
 
-            <article className="bg-midnight-navy text-on-midnight-navy rounded-xl p-xl lg:p-2xl shadow-xl flex flex-col justify-between gap-xl h-full relative overflow-hidden">
+            <article data-gsap-demo-right className="bg-midnight-navy text-on-midnight-navy rounded-xl p-xl lg:p-2xl shadow-xl flex flex-col justify-between gap-xl h-full relative overflow-hidden">
               <div className="flex flex-col gap-md relative z-10">
                 <div className="flex items-center justify-between gap-md">
                   <div className="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-container-lowest text-midnight-navy">
@@ -639,7 +871,7 @@ const LandingPage: React.FC = () => {
               <footer className="flex flex-wrap items-center gap-md relative z-10">
                 <Link
                   to="/enroll?plan=bundle"
-                  className="cta-amber-3d inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg"
+                  className="cta-amber-3d cta-shimmer inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-lg"
                 >
                   Unlock Star Certificate
                 </Link>
@@ -651,7 +883,7 @@ const LandingPage: React.FC = () => {
         {/* 6. Parent FAQs & WhatsApp Support */}
         <section id="faqs" className="py-2xl lg:py-section-y bg-surface">
           <div className="max-w-4xl mx-auto px-md lg:px-xl flex flex-col gap-2xl">
-            <div className="text-center flex flex-col gap-sm">
+            <div data-gsap-faq-head className="text-center flex flex-col gap-sm">
               <h2 className="font-headline text-headline-lg-mobile lg:text-headline-lg text-midnight-navy text-balance">
                 Questions Parents Ask Us Most
               </h2>
@@ -660,25 +892,18 @@ const LandingPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex flex-col gap-md">
-              {FAQS.map((item, i) => (
-                <details
-                  key={item.q}
-                  open={i === 0}
-                  className="group bg-surface-container-lowest rounded-lg border border-outline-variant shadow-sm overflow-hidden"
-                >
-                  <summary className="flex items-center justify-between gap-md p-lg cursor-pointer list-none hover:bg-surface-container-low transition-colors">
-                    <span className="font-title text-title-md text-midnight-navy">{item.q}</span>
-                    <ChevronDown className="w-5 h-5 text-on-surface-variant group-open:rotate-180 transition-transform shrink-0" aria-hidden="true" />
-                  </summary>
-                  <div className="px-lg pb-lg pt-sm border-t border-outline-variant">
-                    <p className="font-body text-body-md text-on-surface-variant">{item.a}</p>
-                  </div>
-                </details>
-              ))}
+            <div data-gsap-faq-list>
+              <AcademyAccordion
+                defaultOpenId="faq-0"
+                items={FAQS.map((item, i) => ({
+                  id: `faq-${i}`,
+                  question: item.q,
+                  answer: item.a,
+                }))}
+              />
             </div>
 
-            <div className="bg-surface-container-low rounded-xl p-xl border border-outline-variant flex flex-col sm:flex-row items-center justify-between gap-lg">
+            <div data-gsap-wa-banner className="bg-surface-container-low rounded-xl p-xl border border-outline-variant flex flex-col sm:flex-row items-center justify-between gap-lg">
               <div className="flex flex-col gap-xs text-center sm:text-left">
                 <h3 className="font-title text-title-lg text-midnight-navy">Still deciding? Speak with our Admissions Team</h3>
                 <p className="font-body text-body-md text-on-surface-variant">
@@ -701,7 +926,7 @@ const LandingPage: React.FC = () => {
         </section>
       </main>
 
-      <footer className="bg-midnight-navy text-on-midnight-navy py-2xl border-t border-surface-container-high">
+      <footer data-gsap-footer className="bg-midnight-navy text-on-midnight-navy py-2xl border-t border-surface-container-high">
         <div className="max-w-6xl mx-auto px-md lg:px-xl flex flex-col gap-xl">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-lg">
             <div className="flex items-center gap-sm">
@@ -737,76 +962,56 @@ const LandingPage: React.FC = () => {
         </div>
       </footer>
 
-      {leadModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-midnight-navy/60 backdrop-blur-sm flex items-center justify-center p-md"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modalTitle"
-        >
-          <div className="bg-surface-container-lowest rounded-xl max-w-md w-full p-xl shadow-2xl border border-outline-variant flex flex-col gap-md">
-            <div className="flex items-start justify-between gap-md">
-              <h3 id="modalTitle" className="font-title text-title-lg text-midnight-navy">
-                WhatsApp Admissions Support
-              </h3>
-              <button
-                type="button"
-                onClick={() => setLeadModalOpen(false)}
-                aria-label="Close modal"
-                className="w-9 h-9 rounded-md hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="font-body text-body-md text-on-surface-variant">
-              Our counselor will message you on WhatsApp within 10 minutes with batch timings and syllabus details.
-            </p>
-            <form onSubmit={handleLeadSubmit} className="flex flex-col gap-md">
-              <div className="flex flex-col gap-xs">
-                <label htmlFor="studentClass" className="font-label text-label-md text-midnight-navy">
-                  Student Class
-                </label>
-                <select
-                  id="studentClass"
-                  value={leadClass}
-                  onChange={(e) => setLeadClass(e.target.value)}
-                  className="rounded-md border border-outline-variant px-md py-sm font-body text-body-md text-midnight-navy focus:border-primary focus:ring-primary"
-                >
-                  <option>Class 10th (Separate Batch)</option>
-                  <option>Class 11th (Separate 11th–12th Batch)</option>
-                  <option>Class 12th (Separate 11th–12th Batch)</option>
-                </select>
-              </div>
-              <div className="flex flex-col gap-xs">
-                <label htmlFor="parentPhone" className="font-label text-label-md text-midnight-navy">
-                  Parent WhatsApp Number
-                </label>
-                <input
-                  id="parentPhone"
-                  type="tel"
-                  required
-                  value={leadPhone}
-                  onChange={(e) => setLeadPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="rounded-md border border-outline-variant px-md py-sm font-body text-body-md text-midnight-navy focus:border-primary focus:ring-primary"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={leadSaving}
-                className="cta-amber-3d w-full py-md px-lg rounded-md font-label text-label-lg text-on-warm-amber disabled:opacity-60"
-              >
-                {leadSaving ? "Connecting..." : "Open WhatsApp & Request Details"}
-              </button>
-            </form>
-            {leadSubmitted && (
-              <p className="font-label text-label-md text-tertiary bg-tertiary-container p-md rounded-md text-center">
-                Thank you! Our admissions team received your details.
-              </p>
-            )}
+      <AcademyDialog
+        open={leadModalOpen}
+        onOpenChange={setLeadModalOpen}
+        title="WhatsApp Admissions Support"
+        description="Our counselor will message you on WhatsApp within 10 minutes with batch timings and syllabus details."
+      >
+        <form onSubmit={handleLeadSubmit} className="flex flex-col gap-md">
+          <div className="flex flex-col gap-xs">
+            <label htmlFor="studentClass" className="font-label text-label-md text-midnight-navy">
+              Student Class
+            </label>
+            <select
+              id="studentClass"
+              value={leadClass}
+              onChange={(e) => setLeadClass(e.target.value)}
+              className="rounded-md border border-outline-variant px-md py-sm font-body text-body-md text-midnight-navy focus:border-primary focus:ring-primary"
+            >
+              <option>Class 10th (Separate Batch)</option>
+              <option>Class 11th (Separate 11th–12th Batch)</option>
+              <option>Class 12th (Separate 11th–12th Batch)</option>
+            </select>
           </div>
-        </div>
-      )}
+          <div className="flex flex-col gap-xs">
+            <label htmlFor="parentPhone" className="font-label text-label-md text-midnight-navy">
+              Parent WhatsApp Number
+            </label>
+            <input
+              id="parentPhone"
+              type="tel"
+              required
+              value={leadPhone}
+              onChange={(e) => setLeadPhone(e.target.value)}
+              placeholder="+91 98765 43210"
+              className="rounded-md border border-outline-variant px-md py-sm font-body text-body-md text-midnight-navy focus:border-primary focus:ring-primary"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={leadSaving}
+            className="cta-amber-3d cta-shimmer w-full py-md px-lg rounded-md font-label text-label-lg text-on-warm-amber disabled:opacity-60"
+          >
+            {leadSaving ? "Connecting..." : "Open WhatsApp & Request Details"}
+          </button>
+        </form>
+        {leadSubmitted && (
+          <p className="animate-in fade-in-0 zoom-in-95 duration-200 font-label text-label-md text-tertiary bg-tertiary-container p-md rounded-md text-center">
+            Thank you! Our admissions team received your details.
+          </p>
+        )}
+      </AcademyDialog>
     </div>
   );
 };

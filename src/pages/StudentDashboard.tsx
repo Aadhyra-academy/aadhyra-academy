@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   CheckCircle2,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
+import { gsap, gsapReveal, shouldRunGsapAnimations, useGSAP, useSmoothScroll } from "@/lib/gsapAnimations";
 import { ACADEMY_PUBLIC_URL, buildWhatsAppUrl } from "@/lib/razorpay";
 import type {
   AcademyBatch,
@@ -96,8 +97,57 @@ const PHASE_LABELS: Record<SessionPhase, { text: string; pill: string }> = {
 };
 
 const StudentDashboard: React.FC = () => {
+  const pageRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { user, profile, loading, signOut } = useAuth();
+
+  useSmoothScroll();
+
+  useGSAP(
+    () => {
+      if (!shouldRunGsapAnimations()) return;
+      gsap.to("[data-gsap-progress]", {
+        scaleX: 1,
+        ease: "none",
+        force3D: true,
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+        },
+      });
+      gsapReveal("[data-gsap-dash-card]", {
+        y: 20,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.08,
+        ease: "power3.out",
+      });
+      gsap.from("[data-gsap-attendance-bar]", {
+        scaleX: 0,
+        transformOrigin: "left center",
+        duration: 0.9,
+        delay: 0.2,
+        ease: "power3.out",
+        force3D: true,
+        clearProps: "transform",
+      });
+      gsapReveal("[data-gsap-session-row]", {
+        y: 20,
+        opacity: 0,
+        duration: 0.45,
+        stagger: 0.07,
+        ease: "power2.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-sessions-list]",
+          start: "top 90%",
+          toggleActions: "play none none reverse",
+        },
+      });
+    },
+    { scope: pageRef },
+  );
 
   const [enrollments, setEnrollments] = useState<AcademyEnrollment[]>([]);
   const [activeBatch, setActiveBatch] = useState<AcademyBatch | null>(null);
@@ -205,8 +255,13 @@ const StudentDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div ref={pageRef} className="min-h-screen flex flex-col bg-surface">
       <header className="sticky top-0 z-40 glass-nav">
+        <div
+          data-gsap-progress
+          aria-hidden="true"
+          className="scroll-progress-bar h-[3px] w-full bg-gradient-to-r from-royal-blue via-indigo-brand to-warm-amber"
+        />
         <div className="max-w-7xl mx-auto px-md lg:px-xl h-20 flex items-center justify-between gap-md">
           <Link to="/" className="flex items-center gap-sm shrink-0 rounded-md">
             <div className="w-10 h-10 rounded-md bg-gradient-to-br from-royal-blue to-indigo-brand flex items-center justify-center icon-badge-3d shrink-0">
@@ -248,7 +303,7 @@ const StudentDashboard: React.FC = () => {
           </div>
 
           {/* 1. Hero Live Class Card */}
-          <section className="hero-live-card rounded-xl p-lg sm:p-xl flex flex-col lg:flex-row lg:items-center justify-between gap-lg">
+          <section data-gsap-dash-card className="hero-live-card rounded-xl p-lg sm:p-xl flex flex-col lg:flex-row lg:items-center justify-between gap-lg">
             <div className="flex flex-col gap-sm">
               <div className="inline-flex items-center gap-sm px-md py-xs rounded-full bg-tertiary-container text-on-tertiary-container self-start">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-trust live-dot-pulse shrink-0" aria-hidden="true" />
@@ -277,7 +332,7 @@ const StudentDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={handleJoinLiveClass}
-                className="cta-amber-3d inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-md sm:text-label-lg"
+                className="cta-amber-3d cta-shimmer inline-flex items-center justify-center gap-sm px-lg py-md rounded-md text-on-warm-amber font-label text-label-md sm:text-label-lg"
               >
                 <Video className="w-5 h-5 shrink-0" aria-hidden="true" />
                 <span>Join Today&apos;s Live Class (Zoom / Meet)</span>
@@ -312,7 +367,7 @@ const StudentDashboard: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
             <div className="lg:col-span-8 flex flex-col gap-lg">
               {/* Attendance Progress */}
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
+              <section data-gsap-dash-card className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
                 <div className="flex flex-wrap items-center justify-between gap-sm">
                   <div>
                     <h2 className="font-title text-title-lg text-midnight-navy">45-Day Attendance Progress</h2>
@@ -333,6 +388,7 @@ const StudentDashboard: React.FC = () => {
                   aria-valuemax={100}
                 >
                   <div
+                    data-gsap-attendance-bar
                     className="h-full rounded-full bg-gradient-to-r from-royal-blue to-indigo-brand transition-all duration-300"
                     style={{ width: `${attendancePct}%` }}
                   />
@@ -340,7 +396,7 @@ const StudentDashboard: React.FC = () => {
               </section>
 
               {/* Recordings & Notes Feed */}
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-lg">
+              <section data-gsap-dash-card className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-lg">
                 <div className="flex flex-col gap-md">
                   <div className="flex items-center justify-between gap-sm">
                     <h2 className="font-title text-title-lg text-midnight-navy">Class Recordings &amp; Notes</h2>
@@ -373,13 +429,14 @@ const StudentDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-sm">
+                <div data-gsap-sessions-list key={phaseFilter} className="animate-in fade-in-0 slide-in-from-bottom-1 duration-200 flex flex-col gap-sm">
                   {filteredSessions.map((session) => {
                     const phaseMeta = PHASE_LABELS[session.phase];
                     const hasReplay = Boolean(session.recording_url);
                     return (
                       <article
                         key={session.id}
+                        data-gsap-session-row
                         className="rounded-lg p-md border border-outline-variant bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-md hover:border-primary transition-colors"
                       >
                         <div className="flex items-start sm:items-center gap-md">
@@ -438,7 +495,7 @@ const StudentDashboard: React.FC = () => {
 
             {/* RIGHT 1/3 COLUMN: Referral & Certificates */}
             <aside className="lg:col-span-4 flex flex-col gap-lg">
-              <section className="navy-metallic-card text-on-midnight-navy rounded-xl p-lg flex flex-col gap-md">
+              <section data-gsap-dash-card className="navy-metallic-card text-on-midnight-navy rounded-xl p-lg flex flex-col gap-md">
                 <div className="flex items-start justify-between gap-md">
                   <div>
                     <span className="font-label text-label-sm text-warm-amber">Referral Rewards</span>
@@ -491,7 +548,7 @@ const StudentDashboard: React.FC = () => {
                 </div>
               </section>
 
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
+              <section data-gsap-dash-card className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
                 <h2 className="font-title text-title-lg text-midnight-navy">My Certificates</h2>
 
                 <div className="rounded-lg p-md border border-outline-variant bg-surface flex flex-col gap-sm">
@@ -549,7 +606,7 @@ const StudentDashboard: React.FC = () => {
 
       {toastMsg && (
         <div
-          className="fixed bottom-6 right-6 z-50 bg-midnight-navy text-on-midnight-navy px-lg py-md rounded-lg shadow-xl flex items-center gap-sm max-w-sm"
+          className="animate-in fade-in-0 slide-in-from-bottom-3 duration-200 fixed bottom-6 right-6 z-50 bg-midnight-navy text-on-midnight-navy px-lg py-md rounded-lg shadow-xl flex items-center gap-sm max-w-sm"
           role="status"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-trust shrink-0" aria-hidden="true" />

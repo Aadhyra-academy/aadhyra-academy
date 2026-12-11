@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   Award,
@@ -17,6 +17,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { isSupabaseConfigured, supabase } from "@/integrations/supabase/client";
 import { DEFAULT_BATCHES } from "@/lib/defaultData";
+import { gsap, gsapReveal, shouldRunGsapAnimations, useGSAP, useSmoothScroll } from "@/lib/gsapAnimations";
 import type { AcademyBatch, SessionPhase } from "@/types/academy";
 
 interface EnrollmentAdminRow {
@@ -88,8 +89,48 @@ const SAMPLE_ENROLLMENT_ROWS: EnrollmentAdminRow[] = [
 ];
 
 const AdminPortal: React.FC = () => {
+  const pageRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const { user, primaryRole, loading, signOut } = useAuth();
+
+  useSmoothScroll();
+
+  useGSAP(
+    () => {
+      if (!shouldRunGsapAnimations()) return;
+      gsap.to("[data-gsap-progress]", {
+        scaleX: 1,
+        ease: "none",
+        force3D: true,
+        scrollTrigger: {
+          trigger: pageRef.current,
+          start: "top top",
+          end: "bottom bottom",
+          scrub: true,
+        },
+      });
+      gsapReveal("[data-gsap-kpi]", {
+        y: 20,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.08,
+        ease: "power3.out",
+      });
+      gsapReveal("[data-gsap-admin-batch]", {
+        y: 24,
+        opacity: 0,
+        duration: 0.5,
+        stagger: 0.08,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: "[data-gsap-admin-batches]",
+          start: "top 90%",
+          toggleActions: "play none none reverse",
+        },
+      });
+    },
+    { scope: pageRef },
+  );
 
   const [activeTab, setActiveTab] = useState<"batches" | "enrollments" | "certificates">("batches");
   const [batches, setBatches] = useState<AcademyBatch[]>(DEFAULT_BATCHES.slice(0, 4));
@@ -303,8 +344,13 @@ const AdminPortal: React.FC = () => {
   const starCount = rows.filter((r) => r.starCertStatus === "active").length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface">
+    <div ref={pageRef} className="min-h-screen flex flex-col bg-surface">
       <header className="sticky top-0 z-40 glass-nav">
+        <div
+          data-gsap-progress
+          aria-hidden="true"
+          className="scroll-progress-bar h-[3px] w-full bg-gradient-to-r from-royal-blue via-indigo-brand to-warm-amber"
+        />
         <div className="max-w-7xl mx-auto px-md lg:px-xl h-20 flex items-center justify-between gap-md">
           <div className="flex items-center gap-sm sm:gap-md min-w-0">
             <Link to="/" className="flex items-center gap-sm shrink-0 rounded-md">
@@ -360,7 +406,7 @@ const AdminPortal: React.FC = () => {
 
           {/* 4 KPI Cards */}
           <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md">
-            <div className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant kpi-3d-card flex flex-col gap-sm">
+            <div data-gsap-kpi className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant kpi-3d-card flex flex-col gap-sm">
               <div className="flex items-center justify-between gap-sm">
                 <span className="font-label text-label-md text-on-surface-variant">Paid Bundle Students</span>
                 <div className="w-9 h-9 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
@@ -375,7 +421,7 @@ const AdminPortal: React.FC = () => {
               </span>
             </div>
 
-            <div className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant kpi-3d-card flex flex-col gap-sm">
+            <div data-gsap-kpi className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant kpi-3d-card flex flex-col gap-sm">
               <div className="flex items-center justify-between gap-sm">
                 <span className="font-label text-label-md text-on-surface-variant">₹49 Demo Bookings</span>
                 <div className="w-9 h-9 rounded-md bg-secondary-container text-on-secondary-container flex items-center justify-center shrink-0">
@@ -390,7 +436,7 @@ const AdminPortal: React.FC = () => {
               </span>
             </div>
 
-            <div className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant kpi-3d-card flex flex-col gap-sm">
+            <div data-gsap-kpi className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant kpi-3d-card flex flex-col gap-sm">
               <div className="flex items-center justify-between gap-sm">
                 <span className="font-label text-label-md text-on-surface-variant">Active Live Batches</span>
                 <div className="w-9 h-9 rounded-md bg-tertiary-container text-on-tertiary-container flex items-center justify-center shrink-0">
@@ -405,7 +451,7 @@ const AdminPortal: React.FC = () => {
               </span>
             </div>
 
-            <div className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant kpi-3d-card flex flex-col gap-sm">
+            <div data-gsap-kpi className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant kpi-3d-card flex flex-col gap-sm">
               <div className="flex items-center justify-between gap-sm">
                 <span className="font-label text-label-md text-on-surface-variant">Star Certificates Unlocked</span>
                 <div className="w-9 h-9 rounded-md bg-warm-amber/20 text-secondary flex items-center justify-center shrink-0">
@@ -450,13 +496,14 @@ const AdminPortal: React.FC = () => {
 
             {/* TAB 1: Batches & Daily Session Updater */}
             {activeTab === "batches" && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
-                <div className="lg:col-span-7 flex flex-col gap-md">
+              <div className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300 grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
+                <div data-gsap-admin-batches className="lg:col-span-7 flex flex-col gap-md">
                   {batches.map((batch) => {
                     const pct = Math.min(100, Math.round((batch.enrolled_count / batch.max_seats) * 100));
                     return (
                       <article
                         key={batch.id}
+                        data-gsap-admin-batch
                         className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-sm">
@@ -605,7 +652,7 @@ const AdminPortal: React.FC = () => {
 
                     <button
                       type="submit"
-                      className="cta-amber-3d w-full py-md px-lg rounded-md font-label text-label-md text-on-warm-amber"
+                      className="cta-amber-3d cta-shimmer w-full py-md px-lg rounded-md font-label text-label-md text-on-warm-amber"
                     >
                       Publish Recording &amp; Notes
                     </button>
@@ -616,7 +663,7 @@ const AdminPortal: React.FC = () => {
 
             {/* TAB 2: Paid Enrollments & Demo Leads */}
             {activeTab === "enrollments" && (
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
+              <section className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300 bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-md">
                   <div className="relative flex-1 max-w-md">
                     <Search className="w-4 h-4 text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -710,7 +757,7 @@ const AdminPortal: React.FC = () => {
 
             {/* TAB 3: Star Certificates & Completion */}
             {activeTab === "certificates" && (
-              <section className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
+              <section className="animate-in fade-in-0 slide-in-from-bottom-2 duration-300 bg-surface-container-lowest rounded-xl p-lg border border-outline-variant card-3d-surface flex flex-col gap-md">
                 <div className="flex items-center justify-between gap-sm">
                   <div>
                     <h2 className="font-title text-title-lg text-midnight-navy">Star Certificates &amp; Completion</h2>
@@ -785,7 +832,7 @@ const AdminPortal: React.FC = () => {
 
       {toastMsg && (
         <div
-          className="fixed bottom-6 right-6 z-50 bg-midnight-navy text-on-midnight-navy px-lg py-md rounded-lg shadow-xl flex items-center gap-sm max-w-sm"
+          className="animate-in fade-in-0 slide-in-from-bottom-3 duration-200 fixed bottom-6 right-6 z-50 bg-midnight-navy text-on-midnight-navy px-lg py-md rounded-lg shadow-xl flex items-center gap-sm max-w-sm"
           role="status"
         >
           <CheckCircle2 className="w-4 h-4 text-emerald-trust shrink-0" aria-hidden="true" />

@@ -22,6 +22,14 @@ describe("Aadhyra Academy 5 Core Pages", () => {
     expect(screen.getByText(/Prepare Your Teen for the Future in 45 Days This Summer/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Book ₹49 Weekend Live Demo/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Join 45-Day Bundle — ₹1,499/i)).toBeInTheDocument();
+
+    // Radix FAQ Accordion & Dialog interactions
+    fireEvent.click(screen.getByRole("button", { name: /Why is the weekend live demo ₹49/i }));
+    expect(screen.getByText(/adjusted against your fee/i)).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: /Questions\? Chat with Admissions on WhatsApp/i }));
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText(/WhatsApp Admissions Support/i)).toBeInTheDocument();
   });
 
   it("switches program tabs and enforces Class 10th vs Class 11th–12th batch separation on EnrollPage", () => {
